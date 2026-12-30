@@ -1,10 +1,20 @@
 # EventHub
 
-**Une billetterie événementielle distribuée**, de la réservation de la dernière place au contrôle du billet à l’entrée.
+**Une billetterie distribuée qui protège la dernière place**, du blocage du stock au contrôle du billet à l’entrée.
 
-![Aperçu animé d’EventHub : catalogue, réservation, tableau de bord et trace Jaeger](assets/eventhub-demo.gif)
+[Essayer le projet](#essayer-le-projet) · [Architecture](#architecture) · [Démo et vérifications](#démo-et-vérifications)
 
-*Présentation réalisée avec des captures de l’application locale.*
+![Saga animée en quatre étapes : places bloquées, paiement validé, vente confirmée et billets émis](assets/eventhub-saga.gif)
+
+| Concurrence | Résilience | Validation |
+| --- | --- | --- |
+| **12 demandes pour 5 places** → 5 ventes confirmées | **Panne du service Billets** → émission reprise au redémarrage | **36 tests réussis** lors de la validation locale |
+
+## Démonstration de l’interface
+
+![Démo animée d’EventHub : catalogue, réservation, tableau de bord et trace Jaeger](assets/eventhub-demo.gif)
+
+*Captures de l’application locale, de la recherche d’un événement à la trace d’une réservation.*
 
 ## Essayer le projet
 
@@ -63,7 +73,7 @@ En cas d’échec, la Saga peut révoquer les billets, libérer les places et re
 - **Métriques.** Dans [Prometheus](http://localhost:9098), lancez la requête `up` pour vérifier les cibles collectées.
 - **Replay.** Depuis l’espace administrateur, déclenchez la reconstruction du tableau de bord. Elle recalcule les ventes sans relancer les effets métier.
 
-La validation locale documentée a obtenu **36 tests réussis**. Le scénario concurrent a confirmé exactement **5 réservations sur 12 demandes pour 5 places**. Un arrêt du service Billets a laissé la commande en attente, puis son redémarrage a permis de la confirmer.
+Pour reproduire les vérifications locales, lancez la suite de tests avec Docker Compose.
 
 ```sh
 ./scripts/test.sh
