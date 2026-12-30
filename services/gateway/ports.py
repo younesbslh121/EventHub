@@ -1,0 +1,6 @@
+from typing import Protocol
+
+
+class IdentityProvider(Protocol):
+    def login(self, email: str, password: str) -> dict: ...
+    def register(self, email: str, password: str, name: str) -> dict: ...

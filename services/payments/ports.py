@@ -1,0 +1,6 @@
+from typing import Protocol
+
+
+class PaymentProvider(Protocol):
+    def charge(self, order: dict) -> dict: ...
+    def refund(self, order_id: str) -> dict: ...

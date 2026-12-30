@@ -1,0 +1,116 @@
+name: eventhub
+x-app: &app
+  build: .
+  image: eventhub-app:1.0
+  restart: unless-stopped
+  depends_on:
+    postgres: {condition: service_healthy}
+    rabbitmq: {condition: service_healthy}
+  environment: &environment
+    AMQP_URL: amqp://eventhub:eventhub@rabbitmq:5672/
+    JWT_SECRET: ${JWT_SECRET:-local-demo-secret-change-before-any-deployment}
+    INTERNAL_TOKEN: ${INTERNAL_TOKEN:-local-internal-change-before-any-deployment}
+    AUTH_MODE: ${AUTH_MODE:-local}
+    STORAGE_MODE: ${STORAGE_MODE:-local}
+    EMAIL_MODE: ${EMAIL_MODE:-local}
+    SUPABASE_URL: ${SUPABASE_URL:-}
+    SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
+    SUPABASE_BUCKET: ${SUPABASE_BUCKET:-tickets}
+    EMAIL_FROM: ${EMAIL_FROM:-}
+    SEED_ORGANIZER_ID: ${SEED_ORGANIZER_ID:-organizer-demo}
+    RESERVATION_TTL: ${RESERVATION_TTL:-600}
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+  healthcheck:
+    test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+    interval: 10s
+    timeout: 5s
+    retries: 10
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment: {POSTGRES_PASSWORD: local_postgres}
+    volumes: [pgdata:/var/lib/postgresql/data, ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro]
+    healthcheck: {test: [CMD-SHELL, "pg_isready -U postgres"], interval: 3s, timeout: 3s, retries: 30}
+  rabbitmq:
+    image: rabbitmq:4.1-management-alpine
+    environment: {RABBITMQ_DEFAULT_USER: eventhub, RABBITMQ_DEFAULT_PASS: eventhub}
+    ports: ["127.0.0.1:15688:15672"]
+    volumes: [rabbitdata:/var/lib/rabbitmq]
+    healthcheck: {test: [CMD, rabbitmq-diagnostics, -q, ping], interval: 5s, timeout: 5s, retries: 30}
+  jaeger:
+    image: jaegertracing/all-in-one:1.68.0
+    environment: {COLLECTOR_OTLP_ENABLED: 'true'}
+    ports: ["127.0.0.1:16688:16686"]
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    volumes: [./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro, ./observability/slo.rules.yml:/etc/prometheus/slo.rules.yml:ro]
+    ports: ["127.0.0.1:9098:9090"]
+  gateway:
+    <<: *app
+    environment:
+      <<: *environment
+      SERVICE: gateway
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      DATABASE_URL: postgresql+psycopg://gateway:local_gateway@postgres:5432/gateway
+    ports: ["127.0.0.1:8088:8000"]
+  catalog:
+    <<: *app
+    environment:
+      <<: *environment
+      SERVICE: catalog
+      DATABASE_URL: postgresql+psycopg://catalog:local_catalog@postgres:5432/catalog
+  orders:
+    <<: *app
+    environment:
+      <<: *environment
+      SERVICE: orders
+      DATABASE_URL: postgresql+psycopg://orders:local_orders@postgres:5432/orders
+  payments:
+    <<: *app
+    environment:
+      <<: *environment
+      SERVICE: payments
+      DATABASE_URL: postgresql+psycopg://payments:local_payments@postgres:5432/payments
+  tickets:
+    <<: *app
+    environment:
+      <<: *environment
+      SERVICE: tickets
+      DATABASE_URL: postgresql+psycopg://tickets:local_tickets@postgres:5432/tickets
+  reporting:
+    <<: *app
+    environment:
+      <<: *environment
+      SERVICE: reporting
+      DATABASE_URL: postgresql+psycopg://reporting:local_reporting@postgres:5432/reporting
+  notifications:
+    <<: *app
+    environment:
+      <<: *environment
+      SERVICE: notifications
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      DATABASE_URL: postgresql+psycopg://notifications:local_notifications@postgres:5432/notifications
+  provider:
+    <<: *app
+    environment:
+      <<: *environment
+      SERVICE: provider
+      DATABASE_URL: postgresql+psycopg://provider:local_provider@postgres:5432/provider
+  ticket-function:
+    <<: *app
+    environment:
+      <<: *environment
+      SERVICE: ticket-function
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      DATABASE_URL: postgresql+psycopg://ticket_function:local_ticket_function@postgres:5432/ticket_function
+    volumes: [ticketdata:/data]
+  test:
+    <<: *app
+    profiles: [test]
+    environment:
+      BASE_URL: http://gateway:8000
+    command: [python, -m, pytest, tests, -v, --junitxml=/tmp/eventhub-test-results.xml]
+volumes:
+  pgdata:
+  rabbitdata:
+  ticketdata:

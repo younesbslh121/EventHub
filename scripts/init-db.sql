@@ -1,0 +1,18 @@
+CREATE USER gateway WITH PASSWORD 'local_gateway';
+CREATE DATABASE gateway OWNER gateway;
+CREATE USER catalog WITH PASSWORD 'local_catalog';
+CREATE DATABASE catalog OWNER catalog;
+CREATE USER orders WITH PASSWORD 'local_orders';
+CREATE DATABASE orders OWNER orders;
+CREATE USER payments WITH PASSWORD 'local_payments';
+CREATE DATABASE payments OWNER payments;
+CREATE USER tickets WITH PASSWORD 'local_tickets';
+CREATE DATABASE tickets OWNER tickets;
+CREATE USER reporting WITH PASSWORD 'local_reporting';
+CREATE DATABASE reporting OWNER reporting;
+CREATE USER notifications WITH PASSWORD 'local_notifications';
+CREATE DATABASE notifications OWNER notifications;
+CREATE USER provider WITH PASSWORD 'local_provider';
+CREATE DATABASE provider OWNER provider;
+CREATE USER ticket_function WITH PASSWORD 'local_ticket_function';
+CREATE DATABASE ticket_function OWNER ticket_function;

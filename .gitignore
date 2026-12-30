@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+*.db
+*.log
+.secrets/
+
+# Rapport, captures sources et résultats de validation locaux.
+/docs/
+/scripts/build_report.py
+/scripts/build_validation_page.py
+/scripts/capture.cjs
+/scripts/export_openapi.py

@@ -1,0 +1,11 @@
+groups:
+  - name: eventhub-slos
+    rules:
+      - record: eventhub:booking_success_ratio:5m
+        expr: sum(rate(eventhub_flow_total{flow="booking",outcome="success"}[5m])) / sum(rate(eventhub_flow_total{flow="booking"}[5m]))
+      - record: eventhub:payment_success_ratio:5m
+        expr: sum(rate(eventhub_flow_total{flow="payment",outcome="success"}[5m])) / sum(rate(eventhub_flow_total{flow="payment"}[5m]))
+      - record: eventhub:booking_latency_p95:5m
+        expr: histogram_quantile(0.95, sum by (le) (rate(eventhub_flow_duration_seconds_bucket{flow="booking"}[5m])))
+      - record: eventhub:payment_latency_p95:5m
+        expr: histogram_quantile(0.95, sum by (le) (rate(eventhub_flow_duration_seconds_bucket{flow="payment"}[5m])))
